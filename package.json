@@ -1,17 +1,32 @@
 {
   "name": "commentator",
-  "version": "0.2.0",
-  "private": true,
+  "version": "0.3.0",
+  "description": "Local-first code review sessions for humans and agents",
   "type": "module",
   "bin": {
     "commentator": "bin/commentator.js"
   },
+  "files": [
+    "bin",
+    "dist",
+    "web",
+    "docs",
+    "README.md"
+  ],
   "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "dev": "node --experimental-strip-types src/cli.ts",
     "start": "node bin/commentator.js",
     "review": "node bin/commentator.js review --mode repo",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run clean && npm run build"
+  },
+  "engines": {
+    "node": ">=22.15.0"
   },
   "devDependencies": {
+    "@types/node": "^22.15.17",
     "typescript": "^5.8.3"
   }
 }

@@ -16,6 +16,7 @@ Build `commentator` as a local-first review tool that:
 - uses SQLite, not JSON
 - uses TypeScript for CLI/server/storage code
 - uses plain browser JS for the web UI
+- is buildable and distributable as a reusable package for other repos
 
 ---
 
@@ -31,8 +32,11 @@ Implemented so far:
 - agent-authored comments through CLI/API
 - Monaco-based code viewer
 - collapsible file tree in the left panel
+- inline comment composer in the code area
 - file-level comments when no lines are selected
 - changed-line highlighting in diff sessions
+- build output targeted at `dist/`
+- package layout suitable for `npm link` / `npm pack`
 
 ---
 
@@ -138,7 +142,7 @@ Why:
 - easy querying by session/repo/status
 - better fit than JSON for global multi-repo storage
 
-Implementation uses Node's built-in SQLite API.
+Implementation currently uses Node's built-in SQLite API, so packaged usage requires Node `>= 22.15.0`.
 
 ---
 
@@ -206,8 +210,8 @@ No React.
 ### Layout
 
 - left: collapsible file tree
-- center: Monaco code viewer
-- right: comments and add-comment form
+- center: Monaco code viewer with inline comment composer
+- right: comments list for the current file/session context
 
 ### Left panel
 
@@ -218,6 +222,7 @@ Implemented:
 - file/folder comment counts
 - auto-expand to current file
 - file search/filter
+- whole panel collapse toggle
 
 ### Center panel
 
@@ -230,20 +235,21 @@ Features:
 - line selection support
 - changed-line highlighting in diff mode
 - gutter markers for open comments
+- inline comment composer
+- file-level comment action
 
 ### Right panel
 
 Features:
 
-- current selection indicator
-- comment form
-- comments for current file
+- comments list
 - resolve action
 
 ### Comment behavior
 
 - selected lines => line comment
 - no selected lines => file-level comment
+- add file comment action opens inline composer without selection
 
 ---
 
@@ -383,6 +389,53 @@ CREATE INDEX idx_comments_session_id ON comments(session_id);
 
 ---
 
+## Distribution / Packaging
+
+V1 should be usable from other repos without running from source.
+
+### Packaging approach
+
+- compile TypeScript into `dist/`
+- keep browser assets in `web/`
+- ship a thin executable launcher in `bin/`
+- install globally with `npm link` or `npm install -g`
+
+### Scripts
+
+```bash
+npm run build
+npm run typecheck
+npm pack
+npm link
+```
+
+### Runtime requirements
+
+- Node `>= 22.15.0`
+
+### Installed package layout
+
+```text
+bin/
+  commentator.js
+dist/
+  cli.js
+  server.js
+  lib/
+web/
+  index.html
+  app.js
+  styles.css
+```
+
+### Important implementation details
+
+- compiled runtime imports `.js` files from `dist/`
+- server resolves `web/` relative to its own installed module path, not `process.cwd()`
+- data remains global in `~/.commentator/commentator.db`
+
+---
+
 ## Implementation
 
 ## Stack
@@ -423,6 +476,7 @@ docs/
 - Monaco is used only for the code viewer, not the file tree
 - file tree is custom DOM-based and collapsible
 - comments can be authored by `human` or `agent`
+- distributable package uses compiled output in `dist/`
 
 ---
 
@@ -447,6 +501,7 @@ docs/
 - richer diff review UX
 - better session browsing across repos
 - improved Monaco comment interactions
+- consider switching from built-in SQLite to a non-experimental library for broader runtime compatibility
 
 ---
 
@@ -462,4 +517,5 @@ V1 is complete when:
 6. file-level comments work when no lines are selected
 7. the left panel shows a collapsible file tree
 8. Monaco is used for code viewing
-9. `commentator session get <id> --json` returns the full review session
+9. the package can be built and used from other repos
+10. `commentator session get <id> --json` returns the full review session

@@ -9,6 +9,7 @@ let editor;
 let monacoApi;
 let lineDecorations = [];
 let selection = null;
+let leftCollapsed = loadLeftCollapsed();
 const expandedFolders = new Set(loadExpandedFolders());
 
 const $ = (id) => document.getElementById(id);
@@ -19,11 +20,20 @@ async function init() {
   await loadMonaco();
   createEditor();
   await loadSession();
+  updateDocumentTitle();
   await loadFiles();
   renderHeader();
+  applyLayoutState();
   renderFiles();
   $('file-search').addEventListener('input', renderFiles);
   $('add-comment').addEventListener('click', addComment);
+  $('cancel-comment').addEventListener('click', hideInlineComment);
+  $('add-file-comment').addEventListener('click', () => {
+    selection = null;
+    renderSelection();
+    showInlineComment();
+  });
+  $('toggle-left').addEventListener('click', toggleLeftPanel);
 }
 
 function loadMonaco() {
@@ -55,8 +65,10 @@ function createEditor() {
     const end = event.selection.endLineNumber;
     if (!start || !end || (start === 1 && end === 1 && event.selection.isEmpty())) {
       selection = null;
+      hideInlineComment();
     } else {
       selection = { start: Math.min(start, end), end: Math.max(start, end) };
+      showInlineComment();
     }
     renderSelection();
   });
@@ -81,6 +93,11 @@ async function loadFiles() {
 function renderHeader() {
   $('session-header').innerHTML = `<h1>Session #${session.id} · ${escapeHtml(session.title)}</h1>
     <div>${session.mode} · ${escapeHtml(session.git.branch || 'detached')} · ${escapeHtml(session.git.headCommit || '')}</div>`;
+}
+
+function updateDocumentTitle() {
+  const repoName = session?.repoRoot ? repoNameFromPath(session.repoRoot) : 'commentator';
+  document.title = `${repoName} · commentator`;
 }
 
 function renderFiles() {
@@ -153,6 +170,7 @@ function expandPath(filePath) {
 async function openFile(file) {
   currentFile = file;
   selection = null;
+  hideInlineComment();
   expandPath(file);
   renderFiles();
   const res = await fetch(`/api/file?sessionId=${sessionId}&path=${encodeURIComponent(file)}`);
@@ -203,8 +221,8 @@ function renderSelection() {
     return;
   }
   $('selection').textContent = selection
-    ? `Selected: ${selection.start}-${selection.end}`
-    : `Selected: file-level comment for ${currentFile}`;
+    ? `Selected lines: ${selection.start}-${selection.end}`
+    : `File comment: ${currentFile}`;
 }
 
 function renderComments() {
@@ -248,6 +266,7 @@ async function addComment() {
   comments.push(comment);
   $('comment-body').value = '';
   selection = null;
+  hideInlineComment();
   await openFile(currentFile);
 }
 
@@ -261,12 +280,49 @@ async function resolveComment(id) {
   await openFile(currentFile);
 }
 
+function showInlineComment() {
+  if (!currentFile) return;
+  renderSelection();
+  $('inline-comment').classList.remove('hidden');
+  $('comment-body').focus();
+}
+
+function hideInlineComment() {
+  $('inline-comment').classList.add('hidden');
+  $('comment-body').value = '';
+}
+
+function toggleLeftPanel() {
+  leftCollapsed = !leftCollapsed;
+  persistLeftCollapsed();
+  applyLayoutState();
+  if (editor) editor.layout();
+}
+
+function applyLayoutState() {
+  $('layout').classList.toggle('left-collapsed', leftCollapsed);
+}
+
 function countCommentsForFile(filePath) {
   return comments.filter((comment) => comment.filePath === filePath && comment.status === 'open').length;
 }
 
 function countCommentsForFolder(folderPath) {
   return comments.filter((comment) => comment.filePath.startsWith(`${folderPath}/`) && comment.status === 'open').length;
+}
+
+function loadLeftCollapsed() {
+  try {
+    return localStorage.getItem('commentator:left-collapsed') === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function persistLeftCollapsed() {
+  try {
+    localStorage.setItem('commentator:left-collapsed', String(leftCollapsed));
+  } catch {}
 }
 
 function loadExpandedFolders() {
@@ -300,4 +356,9 @@ function escapeHtml(value) {
 
 function escapeAttr(value) {
   return escapeHtml(value).replaceAll('"', '&quot;');
+}
+
+function repoNameFromPath(repoRoot) {
+  const parts = String(repoRoot).split('/').filter(Boolean);
+  return parts[parts.length - 1] || 'commentator';
 }

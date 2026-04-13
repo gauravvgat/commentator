@@ -1,7 +1,7 @@
-import { createComment, createSession, getComment, getDbPath, getSession, listCommentsBySession, listSessions, resolveComment, closeSession } from './lib/db.ts';
-import { detectRepoRoot } from './lib/git.ts';
-import { parseLines, readFileInRepo, snippetFromContent, openBrowser, json } from './lib/util.ts';
-import { startServer } from './server.ts';
+import { createComment, createSession, getComment, getDbPath, getSession, listCommentsBySession, listSessions, resolveComment, closeSession } from './lib/db.js';
+import { detectRepoRoot } from './lib/git.js';
+import { parseLines, readFileInRepo, snippetFromContent, openBrowser, json } from './lib/util.js';
+import { startServer } from './server.js';
 
 async function main(): Promise<void> {
   const [command, subcommand, ...rest] = process.argv.slice(2);

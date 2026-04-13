@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { getBranch, getHeadCommit, type DiffScope } from './git.ts';
-import type { Author, CommentRecord, SessionPayload, SessionRecord } from './types.ts';
+import { getBranch, getHeadCommit, type DiffScope } from './git.js';
+import type { Author, CommentRecord, SessionPayload, SessionRecord } from './types.js';
 
 const globalDir = path.join(os.homedir(), '.commentator');
 const dbPath = path.join(globalDir, 'commentator.db');
@@ -64,7 +64,7 @@ export function createSession(repoRoot: string, input: { mode: 'repo' | 'diff'; 
     VALUES (?, ?, ?, 'open', ?, ?, ?, ?, ?, ?)
     RETURNING *
   `);
-  const row = stmt.get(
+  const row = asSessionRow(stmt.get(
     repoRoot,
     input.mode,
     title,
@@ -74,26 +74,26 @@ export function createSession(repoRoot: string, input: { mode: 'repo' | 'diff'; 
     getHeadCommit(repoRoot),
     scopeType,
     diffSpec,
-  ) as SessionRecordRow;
+  ));
   database.close();
   return mapSession(row);
 }
 
 export function listSessions(): SessionPayload['session'][] {
   const database = db();
-  const rows = database.prepare('SELECT * FROM sessions ORDER BY id DESC').all() as SessionRecordRow[];
+  const rows = asSessionRows(database.prepare('SELECT * FROM sessions ORDER BY id DESC').all());
   database.close();
   return rows.map(mapSession);
 }
 
 export function getSession(id: number): SessionPayload | null {
   const database = db();
-  const sessionRow = database.prepare('SELECT * FROM sessions WHERE id = ?').get(id) as SessionRecordRow | undefined;
+  const sessionRow = asSessionRowOrUndefined(database.prepare('SELECT * FROM sessions WHERE id = ?').get(id));
   if (!sessionRow) {
     database.close();
     return null;
   }
-  const commentRows = database.prepare('SELECT * FROM comments WHERE session_id = ? ORDER BY id ASC').all(id) as CommentRecordRow[];
+  const commentRows = asCommentRows(database.prepare('SELECT * FROM comments WHERE session_id = ? ORDER BY id ASC').all(id));
   database.close();
   return { session: mapSession(sessionRow), comments: commentRows.map(mapComment) };
 }
@@ -101,7 +101,7 @@ export function getSession(id: number): SessionPayload | null {
 export function closeSession(id: number): SessionPayload['session'] | null {
   const database = db();
   const now = new Date().toISOString();
-  const row = database.prepare('UPDATE sessions SET status = ?, updated_at = ? WHERE id = ? RETURNING *').get('closed', now, id) as SessionRecordRow | undefined;
+  const row = asSessionRowOrUndefined(database.prepare('UPDATE sessions SET status = ?, updated_at = ? WHERE id = ? RETURNING *').get('closed', now, id));
   database.close();
   return row ? mapSession(row) : null;
 }
@@ -121,7 +121,7 @@ export function createComment(input: {
   const database = db();
   const now = new Date().toISOString();
   const author = input.author || { type: 'human', name: 'browser' };
-  const row = database.prepare(`
+  const row = asCommentRow(database.prepare(`
     INSERT INTO comments (
       session_id, file_path, line_start, line_end, body, status, severity,
       author_type, author_name, snippet, created_at, updated_at, git_branch, git_head_commit
@@ -141,7 +141,7 @@ export function createComment(input: {
     now,
     session.session.git.branch,
     session.session.git.headCommit,
-  ) as CommentRecordRow;
+  ));
   database.prepare('UPDATE sessions SET updated_at = ? WHERE id = ?').run(now, input.sessionId);
   database.close();
   return mapComment(row);
@@ -149,14 +149,14 @@ export function createComment(input: {
 
 export function getComment(id: number): SessionPayload['comments'][number] | null {
   const database = db();
-  const row = database.prepare('SELECT * FROM comments WHERE id = ?').get(id) as CommentRecordRow | undefined;
+  const row = asCommentRowOrUndefined(database.prepare('SELECT * FROM comments WHERE id = ?').get(id));
   database.close();
   return row ? mapComment(row) : null;
 }
 
 export function listCommentsBySession(sessionId: number): SessionPayload['comments'] {
   const database = db();
-  const rows = database.prepare('SELECT * FROM comments WHERE session_id = ? ORDER BY id ASC').all(sessionId) as CommentRecordRow[];
+  const rows = asCommentRows(database.prepare('SELECT * FROM comments WHERE session_id = ? ORDER BY id ASC').all(sessionId));
   database.close();
   return rows.map(mapComment);
 }
@@ -164,7 +164,7 @@ export function listCommentsBySession(sessionId: number): SessionPayload['commen
 export function resolveComment(id: number): SessionPayload['comments'][number] | null {
   const database = db();
   const now = new Date().toISOString();
-  const row = database.prepare('UPDATE comments SET status = ?, updated_at = ? WHERE id = ? RETURNING *').get('resolved', now, id) as CommentRecordRow | undefined;
+  const row = asCommentRowOrUndefined(database.prepare('UPDATE comments SET status = ?, updated_at = ? WHERE id = ? RETURNING *').get('resolved', now, id));
   database.close();
   return row ? mapComment(row) : null;
 }
@@ -197,6 +197,30 @@ interface CommentRecordRow extends Omit<CommentRecord, 'sessionId' | 'filePath' 
   updated_at: string;
   git_branch: string | null;
   git_head_commit: string | null;
+}
+
+function asSessionRow(value: unknown): SessionRecordRow {
+  return value as SessionRecordRow;
+}
+
+function asSessionRowOrUndefined(value: unknown): SessionRecordRow | undefined {
+  return value as SessionRecordRow | undefined;
+}
+
+function asSessionRows(value: unknown): SessionRecordRow[] {
+  return value as SessionRecordRow[];
+}
+
+function asCommentRow(value: unknown): CommentRecordRow {
+  return value as CommentRecordRow;
+}
+
+function asCommentRowOrUndefined(value: unknown): CommentRecordRow | undefined {
+  return value as CommentRecordRow | undefined;
+}
+
+function asCommentRows(value: unknown): CommentRecordRow[] {
+  return value as CommentRecordRow[];
 }
 
 function mapSession(row: SessionRecordRow): SessionPayload['session'] {

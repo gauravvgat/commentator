@@ -1,4 +1,4 @@
-import type { DiffScope } from './git.ts';
+import type { DiffScope } from './git.js';
 
 export type ReviewMode = 'repo' | 'diff';
 export type SessionStatus = 'open' | 'closed';

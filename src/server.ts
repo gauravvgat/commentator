@@ -1,12 +1,13 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { URL } from 'node:url';
-import { createComment, createSession, getSession, listSessions, resolveComment } from './lib/db.ts';
-import { getChangedRanges, listDiffFiles, listRepoFiles } from './lib/git.ts';
-import { readFileInRepo, safeJoin, snippetFromContent } from './lib/util.ts';
+import { fileURLToPath, URL } from 'node:url';
+import { createComment, createSession, getSession, listSessions, resolveComment } from './lib/db.js';
+import { getChangedRanges, listDiffFiles, listRepoFiles } from './lib/git.js';
+import { readFileInRepo, safeJoin, snippetFromContent } from './lib/util.js';
 
-const webRoot = path.join(process.cwd(), 'web');
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+const webRoot = path.resolve(moduleDir, '../web');
 
 export async function startServer(port = 0): Promise<{ port: number; close: () => Promise<void> }> {
   const server = http.createServer(async (req, res) => {

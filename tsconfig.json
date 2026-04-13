@@ -4,7 +4,9 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
-    "noEmit": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": false,
     "skipLibCheck": true,
     "types": ["node"],
     "lib": ["ES2022", "DOM"]
