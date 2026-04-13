@@ -1,3 +1,4 @@
 .commentator/
 dist/
 node_modules/
+*.tgz

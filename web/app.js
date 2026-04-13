@@ -8,6 +8,9 @@ let comments = [];
 let editor;
 let monacoApi;
 let lineDecorations = [];
+let focusDecorations = [];
+let focusHighlightTimer = null;
+let activeCommentId = null;
 let selection = null;
 let leftCollapsed = loadLeftCollapsed();
 const expandedFolders = new Set(loadExpandedFolders());
@@ -230,7 +233,7 @@ function renderComments() {
     .filter((comment) => !currentFile || comment.filePath === currentFile)
     .map((comment) => {
       const location = comment.lineStart > 0 ? `${comment.filePath}:${comment.lineStart}-${comment.lineEnd}` : `${comment.filePath} (file-level)`;
-      return `<div class="comment">
+      return `<div class="comment comment-link ${comment.id === activeCommentId ? 'active' : ''}" data-comment-id="${comment.id}">
         <div><strong>#${comment.id}</strong> ${escapeHtml(location)}</div>
         <div>${escapeHtml(comment.body)}</div>
         <div class="meta">${escapeHtml(comment.author.name)} · ${comment.status}</div>
@@ -239,7 +242,15 @@ function renderComments() {
     })
     .join('');
   document.querySelectorAll('[data-resolve]').forEach((el) => {
-    el.addEventListener('click', () => resolveComment(Number(el.dataset.resolve)));
+    el.addEventListener('click', (event) => {
+      event.stopPropagation();
+      resolveComment(Number(el.dataset.resolve));
+    });
+  });
+  document.querySelectorAll('[data-comment-id]').forEach((el) => {
+    el.addEventListener('click', () => {
+      navigateToComment(Number(el.dataset.commentId));
+    });
   });
 }
 
@@ -301,6 +312,42 @@ function toggleLeftPanel() {
 
 function applyLayoutState() {
   $('layout').classList.toggle('left-collapsed', leftCollapsed);
+}
+
+async function navigateToComment(commentId) {
+  const comment = comments.find((entry) => entry.id === commentId);
+  if (!comment) return;
+
+  activeCommentId = commentId;
+  renderComments();
+
+  if (comment.filePath !== currentFile) await openFile(comment.filePath);
+
+  const start = comment.lineStart > 0 ? comment.lineStart : 1;
+  const end = comment.lineEnd >= start ? comment.lineEnd : start;
+
+  editor.revealLineInCenter(start);
+  editor.setPosition({ lineNumber: start, column: 1 });
+  highlightCommentRange(start, end);
+}
+
+function highlightCommentRange(start, end) {
+  if (focusHighlightTimer) {
+    clearTimeout(focusHighlightTimer);
+    focusHighlightTimer = null;
+  }
+
+  focusDecorations = editor.deltaDecorations(focusDecorations, [{
+    range: new monacoApi.Range(start, 1, end, 1),
+    options: { isWholeLine: true, className: 'comment-focus-line' },
+  }]);
+
+  focusHighlightTimer = window.setTimeout(() => {
+    focusDecorations = editor.deltaDecorations(focusDecorations, []);
+    focusHighlightTimer = null;
+    activeCommentId = null;
+    renderComments();
+  }, 2200);
 }
 
 function countCommentsForFile(filePath) {

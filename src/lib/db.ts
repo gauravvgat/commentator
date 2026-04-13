@@ -13,6 +13,7 @@ function db(): DatabaseSync {
   const database = new DatabaseSync(dbPath);
   database.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS sessions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       repo_root TEXT NOT NULL,
