@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>commentator</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://unpkg.com/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  </head>
+  <body>
+    <header id="session-header"></header>
+    <main class="layout">
+      <aside>
+        <input id="file-search" placeholder="Filter files" />
+        <div id="files"></div>
+      </aside>
+      <section>
+        <div id="file-title"></div>
+        <div id="code"></div>
+      </section>
+      <aside>
+        <div id="selection"></div>
+        <textarea id="comment-body" rows="6" placeholder="Add comment"></textarea>
+        <button id="add-comment">Add comment</button>
+        <h3>Comments</h3>
+        <div id="comments"></div>
+      </aside>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "commentator",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "commentator": "bin/commentator.js"
+  },
+  "scripts": {
+    "start": "node bin/commentator.js",
+    "review": "node bin/commentator.js review --mode repo",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}
