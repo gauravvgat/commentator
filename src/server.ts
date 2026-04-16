@@ -24,6 +24,9 @@ export async function startServer(port = 0): Promise<{ port: number; close: () =
       if (route === 'GET /styles.css') {
         return sendFile(res, path.join(webRoot, 'styles.css'), 'text/css; charset=utf-8');
       }
+      if (route === 'GET /api/health') {
+        return sendJson(res, { ok: true });
+      }
       if (route === 'GET /api/sessions') {
         return sendJson(res, listSessions());
       }
@@ -92,7 +95,19 @@ export async function startServer(port = 0): Promise<{ port: number; close: () =
     }
   });
 
-  await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error): void => {
+      server.off('listening', onListening);
+      reject(error);
+    };
+    const onListening = (): void => {
+      server.off('error', onError);
+      resolve();
+    };
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, '127.0.0.1');
+  });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Failed to bind server');
   return {

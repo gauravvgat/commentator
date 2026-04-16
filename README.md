@@ -43,6 +43,13 @@ commentator comment add --session 1 --file src/foo.ts --lines 10-12 --body "Rena
 commentator db-path
 ```
 
+## Server behavior
+
+- Commentator runs a single local HTTP server and reuses it across CLI invocations.
+- Server runs in a detached background process (not tied to the first CLI command).
+- Default endpoint: `http://127.0.0.1:46321`
+- Override port with env var: `COMMENTATOR_SERVER_PORT`
+
 ## Packaging
 
 Create a distributable tarball:
