@@ -4,26 +4,23 @@
   "description": "Local-first code review sessions for humans and agents",
   "type": "module",
   "bin": {
-    "commentator": "bin/commentator.js"
+    "commentator": "dist/commentator"
   },
   "files": [
-    "bin",
     "dist",
-    "web",
     "docs",
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "clean": "rm -rf dist",
-    "dev": "node --experimental-strip-types src/cli.ts",
-    "start": "node bin/commentator.js",
-    "review": "node bin/commentator.js review --mode repo",
+    "build": "bun run typecheck && bun build src/cli.ts --compile --outfile dist/commentator",
+    "dev": "bun run src/cli.ts",
+    "start": "./dist/commentator",
+    "review": "./dist/commentator review --mode repo",
     "typecheck": "tsc --noEmit",
-    "prepack": "npm run clean && npm run build"
+    "prepack": "bun run build"
   },
   "engines": {
-    "node": ">=22.15.0"
+    "bun": ">=1.2.22"
   },
   "devDependencies": {
     "@types/node": "^22.15.17",

@@ -137,9 +137,14 @@ async function ensureServer(): Promise<number> {
 
 function launchServerDaemon(port: number): void {
   const entrypoint = process.argv[1];
-  if (!entrypoint) throw new Error('Cannot determine commentator entrypoint');
+  const isBunCompiledBinary = Boolean(process.versions.bun && entrypoint?.startsWith('/$bunfs/'));
 
-  const args = [...process.execArgv, entrypoint, 'daemon', '--port', String(port)];
+  const args = isBunCompiledBinary
+    ? ['daemon', '--port', String(port)]
+    : entrypoint
+      ? [...process.execArgv, entrypoint, 'daemon', '--port', String(port)]
+      : fail('Cannot determine commentator entrypoint');
+
   const child = spawn(process.execPath, args, {
     detached: true,
     stdio: 'ignore',

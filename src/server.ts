@@ -1,13 +1,11 @@
 import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, URL } from 'node:url';
+import { URL } from 'node:url';
 import { createComment, createSession, getSession, listSessions, resolveComment } from './lib/db.js';
 import { getChangedRanges, listDiffFiles, listRepoFiles } from './lib/git.js';
-import { readFileInRepo, safeJoin, snippetFromContent } from './lib/util.js';
-
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
-const webRoot = path.resolve(moduleDir, '../web');
+import { readFileInRepo, snippetFromContent } from './lib/util.js';
+import indexHtml from '../web/index.html' with { type: 'text' };
+import appJs from '../web/app.js' with { type: 'text' };
+import stylesCss from '../web/styles.css' with { type: 'text' };
 
 export async function startServer(port = 0): Promise<{ port: number; close: () => Promise<void> }> {
   const server = http.createServer(async (req, res) => {
@@ -16,13 +14,13 @@ export async function startServer(port = 0): Promise<{ port: number; close: () =
       const route = `${req.method} ${url.pathname}`;
 
       if (route === 'GET /' || url.pathname.startsWith('/session/')) {
-        return sendFile(res, path.join(webRoot, 'index.html'), 'text/html; charset=utf-8');
+        return sendText(res, indexHtml, 'text/html; charset=utf-8');
       }
       if (route === 'GET /app.js') {
-        return sendFile(res, path.join(webRoot, 'app.js'), 'text/javascript; charset=utf-8');
+        return sendText(res, appJs, 'text/javascript; charset=utf-8');
       }
       if (route === 'GET /styles.css') {
-        return sendFile(res, path.join(webRoot, 'styles.css'), 'text/css; charset=utf-8');
+        return sendText(res, stylesCss, 'text/css; charset=utf-8');
       }
       if (route === 'GET /api/health') {
         return sendJson(res, { ok: true });
@@ -121,10 +119,9 @@ function sendJson(res: http.ServerResponse, data: unknown, status = 200): void {
   res.end(JSON.stringify(data, null, 2));
 }
 
-function sendFile(res: http.ServerResponse, filePath: string, contentType: string): void {
-  const safePath = safeJoin(webRoot, path.relative(webRoot, filePath));
+function sendText(res: http.ServerResponse, text: string, contentType: string): void {
   res.writeHead(200, { 'content-type': contentType });
-  res.end(fs.readFileSync(safePath));
+  res.end(text);
 }
 
 function readJson(req: http.IncomingMessage): Promise<any> {

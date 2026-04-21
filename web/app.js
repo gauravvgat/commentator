@@ -13,6 +13,7 @@ let focusHighlightTimer = null;
 let activeCommentId = null;
 let selection = null;
 let leftCollapsed = loadLeftCollapsed();
+let rightCollapsed = loadRightCollapsed();
 const expandedFolders = new Set(loadExpandedFolders());
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +38,7 @@ async function init() {
     showInlineComment();
   });
   $('toggle-left').addEventListener('click', toggleLeftPanel);
+  $('toggle-right').addEventListener('click', toggleRightPanel);
 }
 
 function loadMonaco() {
@@ -310,8 +312,16 @@ function toggleLeftPanel() {
   if (editor) editor.layout();
 }
 
+function toggleRightPanel() {
+  rightCollapsed = !rightCollapsed;
+  persistRightCollapsed();
+  applyLayoutState();
+  if (editor) editor.layout();
+}
+
 function applyLayoutState() {
   $('layout').classList.toggle('left-collapsed', leftCollapsed);
+  $('layout').classList.toggle('right-collapsed', rightCollapsed);
 }
 
 async function navigateToComment(commentId) {
@@ -369,6 +379,20 @@ function loadLeftCollapsed() {
 function persistLeftCollapsed() {
   try {
     localStorage.setItem('commentator:left-collapsed', String(leftCollapsed));
+  } catch {}
+}
+
+function loadRightCollapsed() {
+  try {
+    return localStorage.getItem('commentator:right-collapsed') === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function persistRightCollapsed() {
+  try {
+    localStorage.setItem('commentator:right-collapsed', String(rightCollapsed));
   } catch {}
 }
 

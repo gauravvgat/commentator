@@ -4,21 +4,14 @@ Local-first code review sessions for humans and agents.
 
 ## Requirements
 
-- Node.js `>= 22.15.0`
+- Bun `>= 1.2.22`
 
 ## Install locally for development
 
 ```bash
-npm install
-npm run build
-npm link
-```
-
-Then use it from any repo:
-
-```bash
-commentator review --mode repo
-commentator review --mode diff --diff main...HEAD
+bun install
+bun run dev -- review --mode repo
+bun run dev -- review --mode diff --diff main...HEAD
 ```
 
 ## Storage
@@ -52,14 +45,18 @@ commentator db-path
 
 ## Packaging
 
-Create a distributable tarball:
+Build a standalone binary:
 
 ```bash
-npm pack
+bun run build
 ```
 
-This packages:
+Output:
 
-- compiled CLI/server code in `dist/`
-- browser assets in `web/`
-- executable CLI launcher in `bin/`
+- `dist/commentator`
+
+Run it:
+
+```bash
+./dist/commentator review --mode repo
+```

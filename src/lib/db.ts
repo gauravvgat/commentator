@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { Database } from 'bun:sqlite';
 import { getBranch, getHeadCommit, type DiffScope } from './git.js';
 import type { Author, CommentRecord, SessionPayload, SessionRecord } from './types.js';
 
 const globalDir = path.join(os.homedir(), '.commentator');
 const dbPath = path.join(globalDir, 'commentator.db');
 
-function db(): DatabaseSync {
+function db(): Database {
   fs.mkdirSync(globalDir, { recursive: true });
-  const database = new DatabaseSync(dbPath);
+  const database = new Database(dbPath);
   database.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 5000;

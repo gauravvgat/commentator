@@ -2,13 +2,20 @@ body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; margin: 0; colo
 header { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; background: #fff; }
 .layout { display: grid; grid-template-columns: 280px 1fr 360px; height: calc(100vh - 74px); }
 .layout.left-collapsed { grid-template-columns: 52px 1fr 360px; }
+.layout.right-collapsed { grid-template-columns: 280px 1fr 52px; }
+.layout.left-collapsed.right-collapsed { grid-template-columns: 52px 1fr 52px; }
 aside, section { overflow: auto; padding: 12px; }
 aside { border-right: 1px solid #e5e7eb; background: #fff; }
 section { background: #f9fafb; }
 #left-panel { overflow: auto; }
 .layout.left-collapsed #left-panel #file-search,
 .layout.left-collapsed #left-panel #files { display: none; }
+.layout.right-collapsed #right-panel #comments,
+.layout.right-collapsed #right-panel #comments-title { display: none; }
 .panel-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.right-toolbar { justify-content: space-between; }
+.right-toolbar h3 { margin: 0; }
+.layout.right-collapsed #right-panel .right-toolbar { justify-content: center; }
 .icon-button { width: 36px; min-width: 36px; padding: 8px; }
 .file-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .file-actions { display: flex; gap: 8px; }
