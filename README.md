@@ -45,18 +45,30 @@ commentator db-path
 
 ## Packaging
 
-Build a standalone binary:
+Build local standalone binary:
 
 ```bash
 bun run build
 ```
 
-Output:
+Output: `dist/commentator`
 
-- `dist/commentator`
+## Cross-platform npm release
 
-Run it:
+Build platform packages + meta package:
 
 ```bash
-./dist/commentator review --mode repo
+bun run build:platforms
 ```
+
+Generated dirs:
+
+- `dist/npm/darwin-arm64`
+- `dist/npm/darwin-x64`
+- `dist/npm/linux-arm64`
+- `dist/npm/linux-x64`
+- `dist/npm/win32-x64`
+- `dist/npm/meta`
+
+Publish order is written to `dist/npm/PUBLISH.md`.
+Publish platform packages first, then `meta`.
